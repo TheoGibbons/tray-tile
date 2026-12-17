@@ -10,6 +10,7 @@ Windows ▸  Google Chrome (3)  ▸  Cascade
            Paint (1)             Side by side
                                  ─────────────
                                  Minimize all
+                                 Maximize all
                                  Restore all
 Start with Windows
 Exit
@@ -25,6 +26,10 @@ windows, the way the taskbar groups them, and arranges only the one you choose.
 - With four or more windows, Stacked and Side by side make a grid.
 - Windows are arranged on the monitor that holds the app's front window. Minimized and
   maximized windows are restored first.
+- **Maximize all**: each window maximizes on the monitor it is on, minimized ones too.
+  A window with no maximize button is left as it is.
+- **Restore all** brings back minimized windows; it doesn't un-maximize them. Cascade,
+  Stacked and Side by side do.
 
 Only windows on the current virtual desktop are listed. Windows of programs running as
 administrator can't be moved unless TrayTile runs as administrator too.
@@ -49,7 +54,7 @@ The same actions, for shortcuts, hotkeys and scripts:
 
 ```
 TrayTile.exe --list [app]           List open apps and their windows.
-TrayTile.exe --arrange <app> <how>  how: cascade, stacked, side, minimize or restore
+TrayTile.exe --arrange <app> <how>  how: cascade, stacked, side, minimize, maximize or restore
 TrayTile.exe --startup on|off       Start TrayTile when you log in, or stop.
 ```
 
@@ -57,7 +62,8 @@ TrayTile.exe --startup on|off       Start TrayTile when you log in, or stop.
 From PowerShell, pipe the output (`TrayTile.exe --list | Out-Host`) so PowerShell waits for it.
 
 `--snapshot-menu <file.png>` is a developer aid: it opens the menu in the middle of the
-main screen, steps into Windows ▸ first app, and saves a picture of it.
+main screen, steps into Windows ▸ the first app with more than one window, and saves a
+picture of it.
 
 ## Development
 

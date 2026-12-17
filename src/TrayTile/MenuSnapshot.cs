@@ -4,8 +4,9 @@ namespace TrayTile;
 
 /// <summary>
 /// Developer aid (--snapshot-menu): opens the menu in the middle of the main screen,
-/// walks into Windows ▸ first app with arrow keys posted to the menu itself (nothing
-/// typed into other apps), saves a picture of the open menus and closes them.
+/// walks into Windows ▸ the first app with more than one window, with arrow keys posted
+/// to the menu itself (nothing typed into other apps), saves a picture of the open menus
+/// and closes them.
 /// </summary>
 internal static class MenuSnapshot
 {
@@ -15,7 +16,9 @@ internal static class MenuSnapshot
         var at = new Point(work.Left + work.Width / 2, work.Top + work.Height / 2);
         using var owner = new MenuOwner();
         using var menu = TrayMenu.Build(Native.DpiAt(at), Startup.IsEnabled);
-        int[] keys = [Native.VK_DOWN, Native.VK_RIGHT, Native.VK_RIGHT];
+        // A greyed app (one window) won't open, so step down to the first that will.
+        int first = Math.Max(0, menu.Groups.ToList().FindIndex(g => g.Windows.Count > 1));
+        int[] keys = [Native.VK_DOWN, Native.VK_RIGHT, .. Enumerable.Repeat(Native.VK_DOWN, first), Native.VK_RIGHT];
         int step = 0;
         Exception? failure = null;
         using var timer = new System.Windows.Forms.Timer { Interval = 500 };

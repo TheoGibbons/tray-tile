@@ -110,9 +110,12 @@ internal static class Native
     public const int GWL_EXSTYLE = -20;
     public const long WS_EX_TOOLWINDOW = 0x80, WS_EX_APPWINDOW = 0x40000, WS_EX_NOACTIVATE = 0x08000000;
     public const uint GW_OWNER = 4;
-    public const int SW_MINIMIZE = 6, SW_RESTORE = 9;
+    public const int SW_MAXIMIZE = 3, SW_MINIMIZE = 6, SW_RESTORE = 9;
+    public const int GWL_STYLE = -16;
+    public const long WS_MAXIMIZEBOX = 0x10000;
     public const uint SWP_NOSIZE = 0x1, SWP_NOMOVE = 0x2, SWP_NOZORDER = 0x4, SWP_NOACTIVATE = 0x10, SWP_NOOWNERZORDER = 0x200;
-    public const nint HWND_TOP = 0;
+    public const nint HWND_TOP = 0, HWND_TOPMOST = -1, HWND_NOTOPMOST = -2;
+    public const long WS_EX_TOPMOST = 0x8;
     public const uint MONITOR_DEFAULTTONEAREST = 2;
     public const int DWMWA_EXTENDED_FRAME_BOUNDS = 9, DWMWA_CLOAKED = 14;
     public const uint WM_NULL = 0, WM_GETICON = 0x7F, WM_KEYDOWN = 0x100;
@@ -146,6 +149,8 @@ internal static class Native
     [DllImport("user32.dll")] public static extern bool SetWindowPos(nint hwnd, nint insertAfter, int x, int y, int width, int height, uint flags);
     [DllImport("user32.dll")] public static extern bool GetWindowRect(nint hwnd, out RECT rect);
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(nint hwnd);
+    [DllImport("user32.dll")] public static extern nint GetForegroundWindow();
+    [DllImport("user32.dll")] public static extern bool AllowSetForegroundWindow(int processId);
     [DllImport("user32.dll")] public static extern bool GetCursorPos(out POINT point);
     [DllImport("user32.dll")] public static extern nint MonitorFromWindow(nint hwnd, uint flags);
     [DllImport("user32.dll")] public static extern nint MonitorFromPoint(POINT point, uint flags);
@@ -157,6 +162,8 @@ internal static class Native
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern bool SetMenuItemInfo(nint menu, uint item, bool byPosition, ref MENUITEMINFO info);
     [DllImport("user32.dll")] public static extern int TrackPopupMenuEx(nint menu, uint flags, int x, int y, nint owner, nint parameters);
     [DllImport("user32.dll")] public static extern bool DestroyMenu(nint menu);
+    [DllImport("user32.dll")] public static extern nint GetSubMenu(nint menu, int position);
+    [DllImport("user32.dll")] public static extern uint GetMenuState(nint menu, uint item, uint flags);
     [DllImport("user32.dll")] public static extern bool EndMenu();
     [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(nint hwnd, int attribute, out RECT value, int size);
     [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(nint hwnd, int attribute, out int value, int size);

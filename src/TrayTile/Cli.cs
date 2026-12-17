@@ -9,7 +9,7 @@ internal static class Cli
           TrayTile.exe                        Run in the tray. Click the icon for the menu.
           TrayTile.exe --list [app]           List open apps and their windows.
           TrayTile.exe --arrange <app> <how>  Arrange an app's windows without the menu.
-                                              how: cascade, stacked, side, minimize or restore
+                                              how: cascade, stacked, side, minimize, maximize or restore
           TrayTile.exe --startup on|off       Start TrayTile when you log in, or stop.
 
         <app> is a program name such as chrome, or all or part of the name the menu shows.
@@ -77,13 +77,14 @@ internal static class Cli
             "cascade" => ArrangeAction.Cascade,
             "stacked" or "stack" => ArrangeAction.Stacked,
             "side" or "sidebyside" or "side-by-side" => ArrangeAction.SideBySide,
-            "minimize" => ArrangeAction.MinimizeAll,
+            "minimize" or "minimise" => ArrangeAction.MinimizeAll,
+            "maximize" or "maximise" => ArrangeAction.MaximizeAll,
             "restore" => ArrangeAction.RestoreAll,
             _ => null,
         };
         if (action is null)
         {
-            Console.Error.WriteLine($"TrayTile: \"{how}\" is not cascade, stacked, side, minimize or restore.");
+            Console.Error.WriteLine($"TrayTile: \"{how}\" is not cascade, stacked, side, minimize, maximize or restore.");
             return 2;
         }
         var groups = Find(query);

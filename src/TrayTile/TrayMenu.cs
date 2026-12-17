@@ -5,7 +5,8 @@ namespace TrayTile;
 
 /// <summary>
 /// The tray icon's menu, a native Windows menu so it looks like the system's own:
-/// Windows ▸ (one item per app) ▸ Cascade, Stacked, Side by side, Minimize all, Restore all.
+/// Windows ▸ (one item per app) ▸ Cascade, Stacked, Side by side, Minimize all, Maximize all, Restore all.
+/// An app with a single window is listed greyed out.
 /// </summary>
 internal sealed class TrayMenu : IDisposable
 {
@@ -18,6 +19,7 @@ internal sealed class TrayMenu : IDisposable
         (ArrangeAction.Stacked, "S&tacked", false),
         (ArrangeAction.SideBySide, "&Side by side", false),
         (ArrangeAction.MinimizeAll, "&Minimize all", true),
+        (ArrangeAction.MaximizeAll, "Ma&ximize all", false),
         (ArrangeAction.RestoreAll, "&Restore all", false),
     ];
 
@@ -48,7 +50,9 @@ internal sealed class TrayMenu : IDisposable
             for (int g = 0; g < groups.Count; g++)
             {
                 nint actions = Native.CreatePopupMenu();
-                Native.AppendMenu(windows, Native.MF_POPUP, actions, Label(groups[g]));
+                // One window has nothing to arrange: show the app, greyed out.
+                uint state = groups[g].Windows.Count == 1 ? Native.MF_GRAYED : 0;
+                Native.AppendMenu(windows, Native.MF_POPUP | state, actions, Label(groups[g]));
                 for (int a = 0; a < Actions.Length; a++)
                 {
                     if (Actions[a].SeparatorBefore) Native.AppendMenu(actions, Native.MF_SEPARATOR, 0, null);
@@ -91,6 +95,14 @@ internal sealed class TrayMenu : IDisposable
         group = null;
         action = default;
         return false;
+    }
+
+    /// <summary>Whether an app's item under Windows can be opened.</summary>
+    public bool IsGroupEnabled(int index)
+    {
+        const uint ByPosition = 0x400;
+        uint state = Native.GetMenuState(Native.GetSubMenu(handle, 0), (uint)index, ByPosition);
+        return (state & Native.MF_GRAYED) == 0;
     }
 
     private static string Label(WindowGroup group)

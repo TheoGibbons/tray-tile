@@ -1,6 +1,6 @@
 namespace TrayTile;
 
-internal enum ArrangeAction { Cascade, Stacked, SideBySide, MinimizeAll, RestoreAll }
+internal enum ArrangeAction { Cascade, Stacked, SideBySide, MinimizeAll, MaximizeAll, RestoreAll }
 
 /// <summary>Where each window goes, as visible frames inside a monitor's work area.</summary>
 internal static class Layouts
@@ -64,11 +64,17 @@ internal static class Arranger
                 foreach (nint hwnd in live)
                     if (!Native.IsIconic(hwnd)) Native.ShowWindow(hwnd, Native.SW_MINIMIZE);
                 break;
+            case ArrangeAction.MaximizeAll:
+                // Each on the monitor it is on, as its own maximize button would. A window
+                // without that button is a fixed size, so it is left as it is.
+                for (int i = live.Count - 1; i >= 0; i--)
+                    if (CanMaximize(live[i]) && !Native.IsZoomed(live[i])) Native.ShowWindow(live[i], Native.SW_MAXIMIZE);
+                BringToFront(live);
+                break;
             case ArrangeAction.RestoreAll:
-                // Back to front, so the front window comes back on top.
                 for (int i = live.Count - 1; i >= 0; i--)
                     if (Native.IsIconic(live[i])) Native.ShowWindow(live[i], Native.SW_RESTORE);
-                Native.SetForegroundWindow(live[0]);
+                BringToFront(live);
                 break;
             default:
                 Tile(live, action);
@@ -87,13 +93,31 @@ internal static class Arranger
         var order = layout == ArrangeAction.Cascade ? Enumerable.Reverse(windows).ToList() : windows;
         for (int i = 0; i < order.Count; i++) Place(order[i], slots[i]);
 
-        // Raise them above other apps' windows: a cascade back to front, tiles so the
-        // front window stays in front.
-        var raise = layout == ArrangeAction.Cascade ? order : Enumerable.Reverse(order).ToList();
-        foreach (nint hwnd in raise)
-            Native.SetWindowPos(hwnd, Native.HWND_TOP, 0, 0, 0, 0, Native.SWP_NOMOVE | Native.SWP_NOSIZE | Native.SWP_NOACTIVATE);
-        Native.SetForegroundWindow(windows[0]);
+        // Keep the app's own front-to-back order. For a cascade that is also the order
+        // that shows every title bar: the front window sits in the last slot.
+        BringToFront(windows);
     }
+
+    /// <summary>Brings windows in front of other apps' windows, the first in front, and activates it.</summary>
+    private static void BringToFront(IReadOnlyList<nint> frontToBack)
+    {
+        // Windows won't let one program lift another's window above the window you are
+        // using with HWND_TOP. Making a window topmost and then not topmost always leaves
+        // it at the top of the ordinary windows. Back to front, so the first ends in front.
+        const uint Flags = Native.SWP_NOMOVE | Native.SWP_NOSIZE | Native.SWP_NOACTIVATE;
+        for (int i = frontToBack.Count - 1; i >= 0; i--)
+        {
+            nint hwnd = frontToBack[i];
+            // An always-on-top window is in front already, and must stay always on top.
+            if ((Native.GetWindowLongPtr(hwnd, Native.GWL_EXSTYLE) & Native.WS_EX_TOPMOST) != 0) continue;
+            Native.SetWindowPos(hwnd, Native.HWND_TOPMOST, 0, 0, 0, 0, Flags);
+            Native.SetWindowPos(hwnd, Native.HWND_NOTOPMOST, 0, 0, 0, 0, Flags);
+        }
+        Native.SetForegroundWindow(frontToBack[0]);
+    }
+
+    private static bool CanMaximize(nint hwnd) =>
+        (Native.GetWindowLongPtr(hwnd, Native.GWL_STYLE) & Native.WS_MAXIMIZEBOX) != 0;
 
     private static void Restore(nint hwnd)
     {
