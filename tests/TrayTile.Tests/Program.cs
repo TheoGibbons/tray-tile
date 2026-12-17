@@ -2,7 +2,8 @@ using System.Diagnostics;
 using TrayTile;
 
 // Runs with `dotnet run --project tests\TrayTile.Tests`. The window tests open small
-// windows of their own for a few seconds and arrange only those.
+// windows of their own for a few seconds and arrange only those. `-- --no-windows`
+// skips them, for the release workflow: they need a desktop someone is signed in to.
 internal static class Program
 {
     private static int failures;
@@ -13,8 +14,11 @@ internal static class Program
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
         if (args.Length >= 3 && args[0] == "--host") return Host(int.Parse(args[1]), args[2], args.Contains("--front"));
         LayoutTests();
-        WindowTests();
-        OtherAppTests();
+        if (!args.Contains("--no-windows"))
+        {
+            WindowTests();
+            OtherAppTests();
+        }
         IconTests();
         Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} check(s) failed.");
         return failures == 0 ? 0 : 1;

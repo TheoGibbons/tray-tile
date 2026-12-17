@@ -1,0 +1,81 @@
+name: Publish release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  # A manual run tests and builds the chosen branch without publishing
+  # anything, to check a change before tagging it.
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Test, build and publish
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      # A manual run builds as 0.0.0, so it runs the same build commands as a
+      # release; its build is never published.
+      - name: Read the version
+        shell: pwsh
+        run: |
+          $version = '0.0.0'
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            $version = $env:GITHUB_REF_NAME -replace '^v', ''
+            if ($version -notmatch '^\d+\.\d+\.\d+([-.][0-9A-Za-z.-]+)?$') {
+              throw "Use a semantic release tag such as v1.2.3."
+            }
+          }
+          "RELEASE_VERSION=$version" >> $env:GITHUB_ENV
+
+      # Only the tests that open no windows: the others arrange real windows
+      # and check which is in front, which needs a desktop someone is signed
+      # in to.
+      - name: Run the tests
+        shell: pwsh
+        run: |
+          dotnet run --project tests/TrayTile.Tests --configuration Release -- --no-windows
+          if ($LASTEXITCODE -ne 0) { throw 'Tests failed.' }
+
+      # Two builds of the same app: one with .NET inside it, and a small one
+      # that uses the .NET 10 Desktop Runtime installed on the PC.
+      # Unsigned: Windows SmartScreen may warn the first time either runs.
+      - name: Build the app
+        shell: pwsh
+        run: |
+          ./build.ps1 -Version $env:RELEASE_VERSION -SelfContained
+          Move-Item dist/TrayTile.exe dist/TrayTile-Windows-x64.exe
+          ./build.ps1 -Version $env:RELEASE_VERSION
+          Move-Item dist/TrayTile.exe dist/TrayTile-Windows-x64-framework-dependent.exe
+          Get-ChildItem dist | Format-Table Name, Length
+
+      - name: Create checksums
+        shell: pwsh
+        run: |
+          $lines = foreach ($name in 'TrayTile-Windows-x64.exe', 'TrayTile-Windows-x64-framework-dependent.exe') {
+            $hash = (Get-FileHash "dist/$name" -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $name"
+          }
+          Set-Content -LiteralPath dist/SHA256SUMS.txt -Value $lines -Encoding ascii
+          Get-Content dist/SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v3
+        with:
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            dist/TrayTile-Windows-x64.exe
+            dist/TrayTile-Windows-x64-framework-dependent.exe
+            dist/SHA256SUMS.txt
